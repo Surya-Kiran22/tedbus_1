@@ -1,0 +1,20 @@
+<div class="Header">
+    <div class="HeaderOne">
+        <p>
+            {{ 'nav.busTickets' | t }} &gt; {{this.departure}} &gt; {{this.departure}} → {{this.arrival}}
+        </p>
+        <p>{{ 'route.fareFrom' | t }}</p>
+    </div>
+    <div class="HeaderTwo">
+        <h3>
+            {{this.departure}} → {{this.arrival}} · {{this.date}}
+        </h3>
+        <p *ngIf="rating" class="route-rating" style="margin:4px 0 0;font-size:14px">
+            <ng-container *ngIf="rating.average; else noRatings">
+                <span style="color:#f59e0b">★</span> {{ rating.average }} ({{ rating.count }} {{ 'route.reviewsWord' | t }})
+            </ng-container>
+            <ng-template #noRatings>{{ 'route.noRatings' | t }}</ng-template>
+            · <a [routerLink]="['/route-reviews', rating.routeId]" style="text-decoration:underline">{{ 'route.seeReviews' | t }}</a>
+        </p>
+    </div>
+</div>

@@ -1,0 +1,60 @@
+<nav class="sticky top-0 z-20 bg-white drop-shadow-md px-3 md:px-10 py-2 flex items-center gap-3 text-sm" aria-label="Main">
+  <a routerLink="/" class="shrink-0" aria-label="TedBus home">
+    <img class="h-9 md:h-11 w-auto" src="assets/tedbus-logo.svg" alt="TedBus" />
+  </a>
+
+  <!-- desktop links -->
+  <div class="hidden md:flex items-center gap-1 ml-4">
+    <a routerLink="/" routerLinkActive="font-semibold text-[#d84e55]" [routerLinkActiveOptions]="{ exact: true }" class="px-3 py-2 rounded-lg hover:bg-gray-100">{{ 'nav.busTickets' | t }}</a>
+    <a routerLink="/planner" routerLinkActive="font-semibold text-[#d84e55]" class="px-3 py-2 rounded-lg hover:bg-gray-100">{{ 'nav.planner' | t }}</a>
+    <a routerLink="/community" routerLinkActive="font-semibold text-[#d84e55]" class="px-3 py-2 rounded-lg hover:bg-gray-100">{{ 'nav.community' | t }}</a>
+    <a routerLink="/reviews" routerLinkActive="font-semibold text-[#d84e55]" class="px-3 py-2 rounded-lg hover:bg-gray-100">{{ 'nav.reviews' | t }}</a>
+  </div>
+
+  <div class="ml-auto flex items-center gap-2">
+    <!-- language selector -->
+    <label class="sr-only" for="tb-lang">{{ 'nav.language' | t }}</label>
+    <select id="tb-lang" class="tb-input !w-auto !py-1 !px-2 text-sm" [ngModel]="i18n.current" (ngModelChange)="changeLanguage($event)">
+      <option *ngFor="let l of i18n.languages" [value]="l.code">{{ l.label }}</option>
+    </select>
+
+    <!-- dark mode toggle -->
+    <button type="button" class="tb-btn !px-2" (click)="toggleTheme()" [attr.aria-label]="'nav.theme' | t" [attr.aria-pressed]="theme.current === 'dark'" [title]="'nav.theme' | t">
+      {{ theme.current === 'dark' ? '☀️' : '🌙' }}
+    </button>
+
+    <!-- notifications -->
+    <a *ngIf="auth.isLoggedIn" routerLink="/notifications" class="tb-btn !px-2 relative" [attr.aria-label]="'nav.notifications' | t">
+      🔔
+      <span *ngIf="unread" class="absolute -top-1 -right-1 bg-[#d84e55] text-white rounded-full text-[10px] px-1.5">{{ unread > 9 ? '9+' : unread }}</span>
+    </a>
+
+    <!-- account -->
+    <ng-container *ngIf="auth.isLoggedIn && auth.user as u; else signedOut">
+      <button type="button" class="tb-btn !px-2" [matMenuTriggerFor]="account" [attr.aria-label]="'nav.account' | t">
+        <img *ngIf="u.profilePicture" [src]="u.profilePicture" alt="" class="w-6 h-6 rounded-full" referrerpolicy="no-referrer" />
+        <span class="hidden sm:inline max-w-[8rem] truncate">{{ u.name }}</span>
+      </button>
+      <mat-menu #account="matMenu">
+        <button mat-menu-item routerLink="/profile">{{ 'nav.profile' | t }}</button>
+        <button mat-menu-item routerLink="/notifications">{{ 'nav.notifications' | t }}</button>
+        <button mat-menu-item routerLink="/reviews">{{ 'nav.reviews' | t }}</button>
+        <button mat-menu-item *ngIf="auth.isAdmin" routerLink="/moderation">{{ 'moderation.title' | t }}</button>
+        <button mat-menu-item (click)="signOut()">{{ 'nav.signout' | t }}</button>
+      </mat-menu>
+    </ng-container>
+    <ng-template #signedOut><div #gbtn></div></ng-template>
+
+    <!-- mobile menu button -->
+    <button type="button" class="md:hidden tb-btn !px-2" (click)="menuOpen = !menuOpen" [attr.aria-expanded]="menuOpen" [attr.aria-label]="'nav.menu' | t">☰</button>
+  </div>
+</nav>
+
+<!-- mobile menu -->
+<div *ngIf="menuOpen" class="md:hidden bg-white drop-shadow-md px-4 py-2 flex flex-col text-base sticky top-[52px] z-10">
+  <a routerLink="/" class="py-2">{{ 'nav.busTickets' | t }}</a>
+  <a routerLink="/planner" class="py-2">{{ 'nav.planner' | t }}</a>
+  <a routerLink="/community" class="py-2">{{ 'nav.community' | t }}</a>
+  <a routerLink="/reviews" class="py-2">{{ 'nav.reviews' | t }}</a>
+  <a *ngIf="auth.isLoggedIn" routerLink="/profile" class="py-2">{{ 'nav.trips' | t }}</a>
+</div>

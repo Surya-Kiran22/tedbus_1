@@ -1,0 +1,97 @@
+<div class="tb-page">
+  <h1 class="text-2xl font-bold">🗺 {{ 'planner.title' | t }}</h1>
+  <p class="text-sm opacity-70 mb-4">{{ 'planner.subtitle' | t }}</p>
+
+  <div class="grid lg:grid-cols-3 gap-4">
+    <!-- controls -->
+    <div class="space-y-3 lg:order-1">
+      <div class="tb-card space-y-3">
+        <div class="relative">
+          <input class="tb-input" [(ngModel)]="start.text" (ngModelChange)="onType(start)" [placeholder]="i18n.t('planner.start')" aria-label="start" />
+          <ul *ngIf="start.options.length" class="absolute z-20 left-0 right-0 tb-card !p-1 mt-1 max-h-48 overflow-auto text-sm">
+            <li *ngFor="let o of start.options" class="px-2 py-1 cursor-pointer hover:bg-gray-100 dark:hover:bg-slate-700 rounded" (click)="choose(start, o)">{{ o.label }}</li>
+          </ul>
+        </div>
+        <div *ngFor="let w of waypoints; let i = index" class="relative flex gap-2">
+          <div class="flex-1 relative">
+            <input class="tb-input" [(ngModel)]="w.text" (ngModelChange)="onType(w)" [placeholder]="(i18n.t('planner.waypoint')) + ' ' + (i + 1)" />
+            <ul *ngIf="w.options.length" class="absolute z-20 left-0 right-0 tb-card !p-1 mt-1 max-h-48 overflow-auto text-sm">
+              <li *ngFor="let o of w.options" class="px-2 py-1 cursor-pointer hover:bg-gray-100 dark:hover:bg-slate-700 rounded" (click)="choose(w, o)">{{ o.label }}</li>
+            </ul>
+          </div>
+          <button class="tb-btn" (click)="removeWaypoint(i)" aria-label="remove waypoint">✕</button>
+        </div>
+        <div class="relative">
+          <input class="tb-input" [(ngModel)]="end.text" (ngModelChange)="onType(end)" [placeholder]="i18n.t('planner.destination')" aria-label="destination" />
+          <ul *ngIf="end.options.length" class="absolute z-20 left-0 right-0 tb-card !p-1 mt-1 max-h-48 overflow-auto text-sm">
+            <li *ngFor="let o of end.options" class="px-2 py-1 cursor-pointer hover:bg-gray-100 dark:hover:bg-slate-700 rounded" (click)="choose(end, o)">{{ o.label }}</li>
+          </ul>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button class="tb-btn" (click)="addWaypoint()" [disabled]="waypoints.length >= 8">＋ {{ 'planner.addWaypoint' | t }}</button>
+          <button class="tb-btn" (click)="swap()" title="swap">⇅</button>
+          <button class="tb-btn-primary ml-auto" [disabled]="loading || !canPlan()" (click)="plan()">{{ loading ? ('common.loading' | t) : ('planner.plan' | t) }}</button>
+        </div>
+        <p *ngIf="error" class="text-sm text-red-500" role="alert">{{ error }}</p>
+      </div>
+
+      <!-- results -->
+      <div *ngIf="result" class="tb-card space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="font-semibold">{{ 'planner.routes' | t }}</h2>
+          <select class="tb-input !w-auto !py-1" [(ngModel)]="sortBy" aria-label="compare by">
+            <option value="durationMin">{{ 'planner.time' | t }}</option>
+            <option value="distanceKm">{{ 'planner.distance' | t }}</option>
+            <option value="delayMin">{{ 'planner.delay' | t }}</option>
+          </select>
+        </div>
+        <div *ngIf="result.suggestion && selected !== result.suggestion.switchTo" class="rounded-lg p-2 text-sm bg-amber-50 text-amber-900 dark:bg-amber-900/30 dark:text-amber-100">
+          ⚡ {{ 'planner.suggestion' | t }}: −{{ result.suggestion.savesMin }} {{ 'planner.minutes' | t }}
+          <button class="underline ml-1" (click)="select(result.suggestion.switchTo)">{{ 'planner.switch' | t }}</button>
+        </div>
+        <div *ngIf="changeMsg" class="rounded-lg p-2 text-sm bg-blue-50 text-blue-900 dark:bg-blue-900/30 dark:text-blue-100" role="status">🔄 {{ changeMsg }}</div>
+
+        <button *ngFor="let r of sorted()" class="w-full text-left rounded-lg border p-3 transition"
+          [ngClass]="r.index === selected ? 'border-[#d84e55] ring-1 ring-[#d84e55]' : 'border-gray-200 dark:border-slate-600'" (click)="select(r.index)">
+          <div class="flex items-center justify-between">
+            <span class="font-semibold text-lg">{{ r.durationMin }} {{ 'planner.minutes' | t }}</span>
+            <span class="text-xs rounded-full px-2 py-0.5 text-white" [style.background]="color(r.congestion)">{{ 'planner.' + r.congestion | t }}</span>
+          </div>
+          <div class="text-sm opacity-80">{{ r.distanceKm }} km · {{ 'planner.freeFlow' | t }}: {{ r.freeFlowMin }} {{ 'planner.minutes' | t }} · {{ 'planner.delay' | t }}: +{{ r.delayMin }}</div>
+          <div class="mt-1 flex gap-1 flex-wrap"><span *ngFor="let tg of r.tags" class="tb-chip !cursor-default !py-0">{{ tagLabel(tg) }}</span></div>
+        </button>
+        <p class="text-xs opacity-60">{{ 'planner.estimateNote' | t }} · {{ 'planner.updated' | t }} {{ updated() }}</p>
+        <label class="flex items-center gap-2 text-sm"><input type="checkbox" [(ngModel)]="autoRefresh" /> {{ 'planner.autoRefresh' | t }}</label>
+
+        <div *ngIf="auth.isLoggedIn" class="flex gap-2">
+          <input class="tb-input" [(ngModel)]="saveName" maxlength="80" [placeholder]="i18n.t('planner.routeName')" />
+          <button class="tb-btn-primary whitespace-nowrap" [disabled]="!saveName.trim()" (click)="save()">{{ 'planner.saveRoute' | t }}</button>
+        </div>
+        <p *ngIf="notice" class="text-sm" role="status">{{ notice }}</p>
+      </div>
+
+      <!-- saved -->
+      <div class="tb-card">
+        <h2 class="font-semibold mb-2">⭐ {{ 'planner.saved' | t }}</h2>
+        <p *ngIf="!auth.isLoggedIn" class="text-sm opacity-70">{{ 'common.signinRequired' | t }}</p>
+        <p *ngIf="auth.isLoggedIn && saved.length === 0" class="text-sm opacity-70">{{ 'planner.noSaved' | t }}</p>
+        <div *ngFor="let s of saved" class="flex items-center gap-2 py-1 text-sm border-b last:border-0 border-gray-100 dark:border-slate-700">
+          <div class="flex-1 min-w-0"><div class="font-medium truncate">{{ s.name }}</div>
+            <div class="text-xs opacity-60 truncate">{{ s.start.label }} → {{ s.end.label }}</div></div>
+          <button class="tb-btn !py-1" (click)="open(s)">{{ 'planner.load' | t }}</button>
+          <button class="tb-btn !py-1" (click)="remove(s)" aria-label="delete">🗑</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- map -->
+    <div class="lg:col-span-2 lg:order-2">
+      <div id="tb-map" class="rounded-xl border border-gray-200 dark:border-slate-700 w-full h-[55vh] lg:h-[75vh] z-0"></div>
+      <div class="flex gap-3 text-xs mt-2 opacity-80">
+        <span><span class="inline-block w-3 h-3 rounded-full align-middle" style="background:#22c55e"></span> {{ 'planner.low' | t }}</span>
+        <span><span class="inline-block w-3 h-3 rounded-full align-middle" style="background:#f59e0b"></span> {{ 'planner.moderate' | t }}</span>
+        <span><span class="inline-block w-3 h-3 rounded-full align-middle" style="background:#ef4444"></span> {{ 'planner.heavy' | t }}</span>
+      </div>
+    </div>
+  </div>
+</div>

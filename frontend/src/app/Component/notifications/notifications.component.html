@@ -1,0 +1,52 @@
+<div class="tb-page">
+  <h1 class="text-2xl font-bold mb-3">🔔 {{ 'notif.title' | t }} <span *ngIf="unread" class="text-sm bg-[#d84e55] text-white rounded-full px-2">{{ unread }}</span></h1>
+  <p *ngIf="!auth.isLoggedIn" class="tb-card">{{ 'common.signinRequired' | t }}</p>
+
+  <ng-container *ngIf="auth.isLoggedIn">
+    <div class="flex gap-2 mb-4">
+      <span class="tb-chip" [class.tb-chip-on]="tab === 'history'" (click)="tab = 'history'">{{ 'notif.history' | t }}</span>
+      <span class="tb-chip" [class.tb-chip-on]="tab === 'prefs'" (click)="tab = 'prefs'">{{ 'notif.preferences' | t }}</span>
+    </div>
+    <div *ngIf="msg" class="tb-card mb-3 text-sm" role="status">{{ msg }}</div>
+
+    <!-- history -->
+    <section *ngIf="tab === 'history'">
+      <div class="flex flex-wrap gap-2 mb-3">
+        <button class="tb-btn" (click)="markAll()" [disabled]="!unread">{{ 'notif.markAll' | t }}</button>
+        <button class="tb-btn" (click)="sendTest()">{{ 'notif.sendTest' | t }}</button>
+      </div>
+      <p *ngIf="!loading && items.length === 0" class="opacity-70">{{ 'notif.empty' | t }}</p>
+      <div *ngFor="let n of items" class="tb-card mb-3" [ngClass]="n.read ? '' : 'border-l-4 !border-l-[#d84e55]'">
+        <div class="flex justify-between gap-2">
+          <div class="font-semibold">{{ n.title }}</div>
+          <div class="text-xs opacity-60 whitespace-nowrap">{{ dt(n.createdAt) }}</div>
+        </div>
+        <p class="text-sm mt-1">{{ n.message }}</p>
+        <div class="flex flex-wrap gap-2 mt-2 text-xs items-center">
+          <span class="opacity-60">{{ 'notif.status' | t }}:</span>
+          <span *ngFor="let c of n.channels" class="rounded-full px-2 py-0.5 border"
+            [ngClass]="c.status === 'sent' ? 'border-green-500 text-green-600' : c.status === 'failed' ? 'border-red-500 text-red-600' : c.status === 'pending' ? 'border-amber-500 text-amber-600' : 'border-gray-400 text-gray-500'"
+            [title]="c.lastError || ''">
+            {{ c.channel }}: {{ statusLabel(c.status) }}<span *ngIf="c.attempts > 1"> ({{ c.attempts }} {{ 'notif.attempts' | t }})</span>
+          </span>
+          <button *ngIf="hasFailed(n)" class="tb-btn !py-0.5 !text-xs" (click)="retry(n)">{{ 'common.retry' | t }}</button>
+        </div>
+      </div>
+      <button *ngIf="page < pages" class="tb-btn w-full" (click)="page = page + 1; load(false)">{{ 'common.more' | t }}</button>
+    </section>
+
+    <!-- preferences -->
+    <section *ngIf="tab === 'prefs'" class="tb-card space-y-4 max-w-md">
+      <label class="flex items-center justify-between gap-3"><span>{{ 'notif.email' | t }}</span><input type="checkbox" class="w-5 h-5" [(ngModel)]="prefs.email" /></label>
+      <label class="flex items-center justify-between gap-3"><span>{{ 'notif.push' | t }}</span><input type="checkbox" class="w-5 h-5" [(ngModel)]="prefs.push" /></label>
+      <label class="flex items-center justify-between gap-3"><span>{{ 'notif.promo' | t }}</span><input type="checkbox" class="w-5 h-5" [(ngModel)]="prefs.promotional" /></label>
+      <button class="tb-btn-primary" (click)="savePrefs()">{{ 'common.save' | t }}</button>
+      <hr class="border-gray-200 dark:border-slate-700" />
+      <div *ngIf="pushAvailable">
+        <p *ngIf="pushOn" class="text-sm text-green-600">{{ 'notif.pushOn' | t }}</p>
+        <button *ngIf="!pushOn" class="tb-btn" (click)="enablePush()">{{ 'notif.enablePush' | t }}</button>
+      </div>
+      <p *ngIf="!pushAvailable" class="text-xs opacity-60">{{ 'notif.pushUnsupported' | t }}</p>
+    </section>
+  </ng-container>
+</div>

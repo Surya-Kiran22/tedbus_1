@@ -1,0 +1,122 @@
+<div class="tb-page">
+  <div class="flex flex-wrap items-end justify-between gap-2 mb-4">
+    <div>
+      <h1 class="text-2xl font-bold">{{ 'community.title' | t }}</h1>
+      <p class="text-sm opacity-70">{{ 'community.subtitle' | t }}</p>
+    </div>
+    <button class="tb-btn-primary" (click)="showCompose = !showCompose">+ {{ 'community.newPost' | t }}</button>
+  </div>
+
+  <app-verify-banner></app-verify-banner>
+  <div *ngIf="notice" class="tb-card mb-3 text-sm" role="status">{{ notice }}</div>
+
+  <!-- compose -->
+  <form *ngIf="showCompose" class="tb-card mb-4 space-y-3" (ngSubmit)="publish()" #f="ngForm">
+    <p *ngIf="!canPost()" class="text-sm text-amber-600">{{ 'verify.body' | t }}</p>
+    <div class="grid sm:grid-cols-3 gap-3">
+      <select class="tb-input" name="forum" [(ngModel)]="compose.forum">
+        <option *ngFor="let fo of forums" [value]="fo.id">{{ 'forum.' + fo.id | t }}</option>
+      </select>
+      <input class="tb-input sm:col-span-2" name="title" maxlength="140" required [(ngModel)]="compose.title" [placeholder]="i18n.t('community.postTitle')" />
+    </div>
+    <textarea class="tb-input" rows="4" name="body" maxlength="4000" required [(ngModel)]="compose.body" [placeholder]="i18n.t('community.postBody')"></textarea>
+    <input class="tb-input" name="routeTag" maxlength="80" [(ngModel)]="compose.routeTag" [placeholder]="i18n.t('community.routeTag')" />
+    <div class="flex flex-wrap items-center gap-3">
+      <label class="tb-btn cursor-pointer">📷 {{ 'community.photo' | t }}
+        <input type="file" accept="image/*" class="hidden" (change)="onPhoto($event)" />
+      </label>
+      <img *ngIf="compose.image" [src]="compose.image" alt="preview" class="h-16 rounded" />
+      <button type="submit" class="tb-btn-primary ml-auto" [disabled]="posting || !canPost() || f.invalid">{{ 'community.publish' | t }}</button>
+    </div>
+  </form>
+
+  <div class="grid lg:grid-cols-3 gap-4">
+    <div class="lg:col-span-2 space-y-4">
+      <!-- filters -->
+      <div class="flex flex-wrap gap-2 items-center">
+        <span class="tb-chip" [class.tb-chip-on]="forum === ''" (click)="setForum('')">{{ 'common.all' | t }}</span>
+        <span *ngFor="let fo of forums" class="tb-chip" [class.tb-chip-on]="forum === fo.id" (click)="setForum(fo.id)">{{ 'forum.' + fo.id | t }} ({{ fo.posts }})</span>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <input class="tb-input !w-auto flex-1 min-w-[10rem]" [(ngModel)]="q" (keyup.enter)="load(true)" [placeholder]="i18n.t('community.searchPh')" />
+        <button class="tb-btn" (click)="load(true)">{{ 'common.search' | t }}</button>
+        <select class="tb-input !w-auto" [ngModel]="sort" (ngModelChange)="setSort($event)">
+          <option value="recent">{{ 'community.recent' | t }}</option>
+          <option value="popular">{{ 'community.popular' | t }}</option>
+        </select>
+      </div>
+
+      <p *ngIf="!loading && posts.length === 0" class="opacity-70">{{ 'common.noResults' | t }}</p>
+
+      <!-- posts -->
+      <article *ngFor="let p of posts" class="tb-card">
+        <div class="flex items-center gap-2 mb-2">
+          <img *ngIf="p.author?.profilePicture" [src]="p.author.profilePicture" alt="" class="w-8 h-8 rounded-full" referrerpolicy="no-referrer" />
+          <div class="text-sm leading-tight">
+            <a class="font-semibold hover:underline" [routerLink]="['/community/user', p.author?._id]">{{ p.author?.name }}</a>
+            <span *ngIf="p.author?.verified" class="ml-1 text-xs text-green-600" title="{{ 'verify.badge' | t }}">✔ {{ 'verify.badge' | t }}</span>
+            <div class="text-xs opacity-60">{{ 'forum.' + p.forum | t }} · {{ ago(p.createdAt) }}<span *ngIf="p.routeTag"> · {{ p.routeTag }}</span></div>
+          </div>
+        </div>
+        <h2 class="font-semibold text-lg">{{ p.title }}</h2>
+        <p class="whitespace-pre-line text-sm mt-1">{{ p.body }}</p>
+        <img *ngIf="p.image" [src]="p.image" alt="" class="mt-2 rounded-lg max-h-80 object-cover" loading="lazy" />
+
+        <div class="flex flex-wrap gap-2 mt-3 items-center text-sm">
+          <button class="tb-btn" [ngClass]="p.likedByMe ? 'text-red-500' : ''" (click)="like(p)">{{ p.likedByMe ? '♥' : '♡' }} {{ p.likeCount }}</button>
+          <button class="tb-btn" (click)="toggleComments(p)">💬 {{ p.commentCount }}</button>
+          <div class="relative">
+            <button class="tb-btn" (click)="shareOpen = shareOpen === p._id ? '' : p._id">↗ {{ 'community.share' | t }}</button>
+            <div *ngIf="shareOpen === p._id" class="absolute z-10 mt-1 tb-card !p-2 flex flex-col gap-1 w-44 text-sm">
+              <button class="text-left hover:underline" (click)="native(p)">📱 {{ 'community.share' | t }}</button>
+              <a class="hover:underline" [href]="whatsapp(p)" target="_blank" rel="noopener">WhatsApp</a>
+              <a class="hover:underline" [href]="twitter(p)" target="_blank" rel="noopener">X / Twitter</a>
+              <a class="hover:underline" [href]="facebook(p)" target="_blank" rel="noopener">Facebook</a>
+              <button class="text-left hover:underline" (click)="copy(p)">🔗 Copy link</button>
+            </div>
+          </div>
+          <button class="tb-btn ml-auto" (click)="startReport(p._id)">⚑ {{ 'common.report' | t }}</button>
+          <button *ngIf="auth.user && (auth.user._id === p.author?._id || auth.isAdmin)" class="tb-btn" (click)="remove(p)">🗑</button>
+        </div>
+
+        <div *ngIf="reportFor === p._id" class="mt-2 flex gap-2">
+          <input class="tb-input" [(ngModel)]="reportReason" [placeholder]="i18n.t('common.reason')" maxlength="300" />
+          <button class="tb-btn-primary" [disabled]="reportReason.trim().length < 3" (click)="sendReport('post')">{{ 'common.send' | t }}</button>
+        </div>
+
+        <div *ngIf="boxes[p._id] as box" class="mt-3 border-t border-gray-200 dark:border-slate-700 pt-3 space-y-2">
+          <div *ngFor="let c of box.comments" class="text-sm">
+            <a class="font-semibold hover:underline" [routerLink]="['/community/user', c.author?._id]">{{ c.author?.name }}</a>
+            <span class="opacity-60 text-xs"> · {{ ago(c.createdAt) }}</span>
+            <button class="text-xs opacity-60 ml-2 hover:underline" (click)="startReport(c._id)">{{ 'common.report' | t }}</button>
+            <div>{{ c.text }}</div>
+            <div *ngIf="reportFor === c._id" class="mt-1 flex gap-2">
+              <input class="tb-input" [(ngModel)]="reportReason" [placeholder]="i18n.t('common.reason')" maxlength="300" />
+              <button class="tb-btn-primary" [disabled]="reportReason.trim().length < 3" (click)="sendReport('comment')">{{ 'common.send' | t }}</button>
+            </div>
+          </div>
+          <p *ngIf="box.loaded && box.comments.length === 0" class="text-sm opacity-60">{{ 'common.noResults' | t }}</p>
+          <div class="flex gap-2" *ngIf="canPost()">
+            <input class="tb-input" [(ngModel)]="box.text" maxlength="1000" (keyup.enter)="addComment(p)" [placeholder]="i18n.t('community.addComment')" />
+            <button class="tb-btn-primary" [disabled]="box.busy || !box.text.trim()" (click)="addComment(p)">{{ 'common.send' | t }}</button>
+          </div>
+        </div>
+      </article>
+
+      <button *ngIf="page < pages" class="tb-btn w-full" [disabled]="loading" (click)="more()">{{ 'common.more' | t }}</button>
+      <p *ngIf="loading" class="text-sm opacity-60">{{ 'common.loading' | t }}</p>
+    </div>
+
+    <aside class="space-y-4">
+      <div class="tb-card">
+        <h3 class="font-semibold mb-2">🔥 {{ 'community.trending' | t }}</h3>
+        <p *ngIf="trending.length === 0" class="text-sm opacity-60">{{ 'common.noResults' | t }}</p>
+        <ol class="space-y-2 text-sm list-decimal list-inside">
+          <li *ngFor="let t of trending"><a class="hover:underline" [routerLink]="['/community']" [queryParams]="{ post: t._id }">{{ t.title }}</a>
+            <span class="opacity-60"> · ♥ {{ t.likeCount }} · 💬 {{ t.commentCount }}</span></li>
+        </ol>
+      </div>
+      <a *ngIf="auth.isAdmin" routerLink="/moderation" class="tb-btn w-full">🛡 {{ 'moderation.title' | t }}</a>
+    </aside>
+  </div>
+</div>

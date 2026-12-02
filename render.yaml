@@ -1,0 +1,37 @@
+# Render Blueprint for the TedBus API (Express + MongoDB Atlas).
+services:
+  - type: web
+    name: tedbus-api
+    runtime: node
+    rootDir: frontend/server
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+      - key: MONGODB_URI
+        sync: false        # paste your Atlas connection string in the Render dashboard
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CLIENT_ORIGIN
+        sync: false        # your Netlify URL, e.g. https://tedbus.netlify.app (no trailing slash)
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: ADMIN_EMAILS
+        sync: false        # your Google email: gets the moderator role
+      - key: EMAIL_PROVIDER
+        value: brevo
+      - key: EMAIL_API_KEY
+        sync: false
+      - key: MAIL_FROM_EMAIL
+        sync: false        # sender verified in Brevo
+      - key: MAIL_FROM_NAME
+        value: TedBus
+      - key: VAPID_PUBLIC_KEY
+        sync: false
+      - key: VAPID_PRIVATE_KEY
+        sync: false
+      - key: VAPID_SUBJECT
+        value: mailto:you@example.com

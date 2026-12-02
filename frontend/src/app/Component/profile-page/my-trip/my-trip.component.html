@@ -1,0 +1,61 @@
+<div class="SingleTrip" *ngFor="let booking of booking">
+    <div class="SingleTrip__image">
+      <img [src]="randomimage" alt="bus" />
+    </div>
+    <div style="display: flex; justify-content: space-evenly">
+      <div class="SingleTrip__busdetails">
+        <div class="heading" style="font-weight: 600; font-size: large;">{{ 'trip.busDetails' | t }}</div>
+        <!-- Insertion for Departure, Arrival details, and fare -->
+        <p>
+          <span class="material-icons" >radio_button_checked</span> {{ 'trip.depLoc' | t }}: {{ booking.departureDetails.city }}
+        </p>
+        <p>
+          <span class="material-icons" >radio_button_checked</span> {{ 'trip.depTime' | t }}: {{ booking.departureDetails.time }}:00 hrs
+        </p>
+        <p>
+          <span class="material-icons" >radio_button_checked</span> {{ 'trip.depDate' | t }}: {{ booking.departureDetails.date }}
+        </p>
+        <p>
+          <span class="material-icons" >radio_button_checked</span> {{ 'trip.arrLoc' | t }}: {{ booking.arrivalDetails.city }}
+        </p>
+        <p>
+          <span class="material-icons" >radio_button_checked</span> {{ 'trip.arrTime' | t }}: {{ booking.arrivalDetails.time }}:00 hrs
+        </p>
+        <p>
+          <span class="material-icons" >radio_button_checked</span> {{ 'trip.arrDate' | t }}: {{ booking.arrivalDetails.date }}
+        </p>
+        <p>
+          <span class="material-icons" >radio_button_checked</span> {{ 'trip.fare' | t }}: {{ booking.fare }}
+        </p>
+      </div>
+      <div class="SingleTrip__persondetails">
+        <div class="heading" style="font-weight: 600; font-size: large;">{{ 'trip.passengerDetails' | t }}</div>
+
+        <!-- Insertion for Passenger details -->
+        <p>
+          <span class="material-icons" >arrow_right_alt</span> {{ 'trip.email' | t }}: {{ booking.email }}
+          </p>
+          <p>
+            <span class="material-icons" >arrow_right_alt</span> {{ 'trip.phone' | t }}: {{ booking.phoneNumber }}
+          </p>
+          <div class="SingleTrip__customerDetails__passenger">
+            <div *ngFor="let passenger of booking.passengerDetails">
+              <p>
+                <span class="material-icons" >arrow_right_alt</span> {{ 'trip.name' | t }}: {{ passenger.name }}
+              </p>
+              <p>
+                <span class="material-icons" >arrow_right_alt</span> {{ 'trip.gender' | t }}: {{ passenger.gender }}
+              </p>
+              <p>
+                <span class="material-icons" >arrow_right_alt</span> {{ 'trip.age' | t }}: {{ passenger.age }}
+              </p>
+            </div>
+          </div>
+      </div>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 16px 16px;">
+      <span class="tb-chip" [class.tb-chip-on]="booking.status === 'upcoming'">{{ 'trip.' + booking.status | t }}</span>
+      <button *ngIf="booking.status === 'upcoming'" type="button" class="tb-btn" (click)="cancel(booking)">{{ 'trip.cancel' | t }}</button>
+      <a *ngIf="booking.status === 'completed'" routerLink="/reviews" class="tb-btn-primary">{{ 'trip.review' | t }}</a>
+    </div>
+  </div>

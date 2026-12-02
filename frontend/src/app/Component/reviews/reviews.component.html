@@ -1,0 +1,60 @@
+<div class="tb-page">
+  <h1 class="text-2xl font-bold mb-3">⭐ {{ 'reviews.title' | t }}</h1>
+  <app-verify-banner></app-verify-banner>
+  <div *ngIf="msg" class="tb-card mb-3 text-sm" role="status">{{ msg }}</div>
+
+  <ng-container *ngIf="auth.isLoggedIn">
+    <!-- demo helper -->
+    <section *ngIf="upcoming.length" class="mb-6">
+      <h2 class="font-semibold mb-2">{{ 'nav.trips' | t }}</h2>
+      <div *ngFor="let b of upcoming" class="tb-card mb-2 flex flex-wrap items-center gap-2 text-sm">
+        <div class="flex-1">{{ b.departureDetails.city }} → {{ b.arrivalDetails.city }} · {{ b.departureDetails.date }}</div>
+        <button class="tb-btn" (click)="markComplete(b)">{{ 'reviews.completeDemo' | t }}</button>
+      </div>
+    </section>
+
+    <!-- write -->
+    <section class="mb-6">
+      <h2 class="font-semibold mb-2">{{ 'reviews.write' | t }}</h2>
+      <p *ngIf="eligible.length === 0" class="text-sm opacity-70">{{ 'reviews.none' | t }}</p>
+      <div *ngFor="let b of eligible" class="tb-card mb-3 space-y-2">
+        <div class="text-sm font-medium">{{ 'reviews.journey' | t }}: {{ b.from }} → {{ b.to }} · {{ b.date }}</div>
+        <div class="flex items-center gap-1" role="radiogroup" [attr.aria-label]="i18n.t('reviews.rating')">
+          <button *ngFor="let s of stars" type="button" class="text-2xl leading-none" [ngClass]="s <= drafts[b._id].rating ? 'text-amber-400' : 'text-gray-300'" (click)="drafts[b._id].rating = s" [attr.aria-label]="s + ' star'">★</button>
+        </div>
+        <textarea class="tb-input" rows="3" maxlength="1000" [(ngModel)]="drafts[b._id].text" [placeholder]="i18n.t('reviews.text')"></textarea>
+        <div class="flex items-center justify-between">
+          <span class="text-xs opacity-60">{{ drafts[b._id].text.trim().length }}/20+</span>
+          <button class="tb-btn-primary" [disabled]="!auth.isVerified || drafts[b._id].text.trim().length < 20" (click)="submit(b)">{{ 'common.submit' | t }}</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- mine -->
+    <section>
+      <h2 class="font-semibold mb-2">{{ 'reviews.mine' | t }}</h2>
+      <p *ngIf="mine.length === 0" class="text-sm opacity-70">{{ 'common.noResults' | t }}</p>
+      <div *ngFor="let r of mine" class="tb-card mb-3">
+        <div class="flex justify-between text-sm">
+          <a class="font-medium hover:underline" [routerLink]="['/route-reviews', r.route?._id]">{{ r.route?.departureLocation?.name }} → {{ r.route?.arrivalLocation?.name }}</a>
+          <span *ngIf="r.status === 'hidden'" class="text-red-500 text-xs">{{ 'reviews.hidden' | t }}</span>
+        </div>
+        <ng-container *ngIf="editing !== r._id">
+          <div class="text-amber-400">{{ '★★★★★'.slice(0, r.rating) }}<span class="text-gray-300">{{ '★★★★★'.slice(r.rating) }}</span></div>
+          <p class="text-sm">{{ r.text }}</p>
+          <div class="flex items-center gap-2 mt-2 text-xs opacity-70">
+            <span>👍 {{ r.upvoteCount }}</span>
+            <span *ngIf="r.canEdit">{{ 'reviews.editUntil' | t }} {{ until(r.editableUntil) }}</span>
+            <span *ngIf="!r.canEdit">🔒 {{ 'reviews.locked' | t }}</span>
+            <button *ngIf="r.canEdit" class="tb-btn !py-0.5 ml-auto" (click)="startEdit(r)">{{ 'common.edit' | t }}</button>
+          </div>
+        </ng-container>
+        <ng-container *ngIf="editing === r._id">
+          <div class="flex gap-1 my-1"><button *ngFor="let s of stars" type="button" class="text-2xl leading-none" [ngClass]="s <= edit.rating ? 'text-amber-400' : 'text-gray-300'" (click)="edit.rating = s">★</button></div>
+          <textarea class="tb-input" rows="3" maxlength="1000" [(ngModel)]="edit.text"></textarea>
+          <div class="flex gap-2 mt-2"><button class="tb-btn-primary" [disabled]="edit.text.trim().length < 20" (click)="saveEdit(r)">{{ 'common.save' | t }}</button><button class="tb-btn" (click)="editing = ''">{{ 'common.cancel' | t }}</button></div>
+        </ng-container>
+      </div>
+    </section>
+  </ng-container>
+</div>

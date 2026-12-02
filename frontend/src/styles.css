@@ -1,0 +1,80 @@
+/* TedBus global styles: Tailwind, shared UI primitives (tb-*) and the dark theme. */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html, body { height: 100%; }
+body { margin: 0; font-family: Roboto, "Helvetica Neue", sans-serif; transition: background-color .2s, color .2s; }
+::-webkit-scrollbar { background: white; width: 0; }
+
+/* ---------- shared primitives used by the community / planner / reviews / notifications pages ---------- */
+.tb-page { max-width: 72rem; margin: 0 auto; padding: 1.25rem 1rem 3rem; }
+.tb-card {
+  background: #fff; border: 1px solid #e5e7eb; border-radius: .75rem; padding: 1rem;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .04);
+}
+.tb-input {
+  width: 100%; border: 1px solid #d1d5db; border-radius: .5rem; padding: .5rem .75rem;
+  background: #fff; color: inherit; font: inherit;
+}
+.tb-input:focus-visible, .tb-btn:focus-visible, .tb-btn-primary:focus-visible, .tb-chip:focus-visible {
+  outline: 2px solid #d84e55; outline-offset: 2px;
+}
+.tb-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: .35rem;
+  border: 1px solid #d1d5db; border-radius: .5rem; padding: .4rem .8rem; background: #fff; color: inherit;
+  cursor: pointer; font-size: .875rem; text-decoration: none;
+}
+.tb-btn:hover:not(:disabled) { background: #f3f4f6; }
+.tb-btn-primary {
+  display: inline-flex; align-items: center; justify-content: center; gap: .35rem;
+  border: 1px solid #d84e55; border-radius: .5rem; padding: .4rem .9rem; background: #d84e55; color: #fff;
+  cursor: pointer; font-size: .875rem;
+}
+.tb-btn-primary:hover:not(:disabled) { background: #c2434a; }
+.tb-btn:disabled, .tb-btn-primary:disabled { opacity: .5; cursor: not-allowed; }
+.tb-chip {
+  border: 1px solid #d1d5db; border-radius: 999px; padding: .25rem .8rem; font-size: .85rem; cursor: pointer;
+  user-select: none; background: #fff;
+}
+.tb-chip-on { background: #d84e55; border-color: #d84e55; color: #fff; }
+
+/* ---------- dark theme (toggled by ThemeService via the "dark" class on <html>) ---------- */
+html.dark { color-scheme: dark; }
+html.dark body { background: #0f172a; color: #e5e7eb; }
+html.dark ::-webkit-scrollbar { background: #0f172a; }
+html.dark .tb-card, html.dark .tb-input, html.dark .tb-btn, html.dark .tb-chip { background: #1e293b; border-color: #334155; color: #e5e7eb; }
+html.dark .tb-btn:hover:not(:disabled) { background: #334155; }
+html.dark .tb-chip-on { background: #d84e55; border-color: #d84e55; color: #fff; }
+html.dark .tb-input::placeholder { color: #94a3b8; }
+html.dark .bg-white, html.dark .bg-white-100, html.dark .bg-amber-50, html.dark .bg-gray-50, html.dark .bg-gray-100 { background-color: #1e293b !important; }
+html.dark .bg-green-100 { background-color: #14532d !important; color: #bbf7d0 !important; }
+html.dark .text-black, html.dark .text-gray-600, html.dark .text-gray-700, html.dark .text-gray-800, html.dark .text-gray-900 { color: #e5e7eb !important; }
+html.dark .group-hover\:fill-main-color, html.dark svg.sm\:fill-black { fill: #e5e7eb; }
+html.dark .border, html.dark .border-gray-200, html.dark .border-gray-300 { border-color: #334155 !important; }
+html.dark hr { border-color: #334155; }
+html.dark .hover\:bg-gray-100:hover { background-color: #334155 !important; }
+html.dark a { color: inherit; }
+/* legacy booking pages (component CSS is scoped, so these use !important) */
+html.dark .HeaderOne, html.dark .HeaderTwo > button, html.dark .SingleTrip, html.dark .profilebox,
+html.dark .passangerInfo, html.dark .payment__fullContainer_rightContainer_infobar,
+html.dark .payment__fullContainer_leftContainer_eachPaymentInstruments, html.dark .passenger-main-title,
+html.dark .content-block, html.dark .form-input, html.dark .passenger-contact-msg, html.dark .insure_title,
+html.dark .busBoxSection22 > div, html.dark .mainContainer, html.dark .mainContainer1, html.dark .mainContainer2 {
+  background-color: #1e293b !important; color: #e5e7eb !important; border-color: #334155 !important;
+}
+html.dark input, html.dark select, html.dark textarea { background-color: #1e293b; color: #e5e7eb; }
+html.dark .Header, html.dark .HeaderTwo { background-color: #0f172a !important; color: #e5e7eb !important; }
+html.dark .leftPannel > li:hover { background-color: #334155 !important; }
+/* Angular Material overlays (menus, dialogs, date picker) */
+html.dark .mat-mdc-menu-panel, html.dark .mat-mdc-dialog-surface, html.dark .mat-datepicker-content, html.dark .mat-calendar {
+  background-color: #1e293b !important; color: #e5e7eb !important;
+}
+html.dark .mat-mdc-menu-item, html.dark .mat-calendar-body-cell-content, html.dark .mat-calendar-table-header,
+html.dark .mat-calendar-arrow, html.dark .mat-calendar-period-button, html.dark .mat-mdc-dialog-content, html.dark .mat-mdc-dialog-title {
+  color: #e5e7eb !important;
+}
+html.dark .mat-mdc-menu-item:hover { background-color: #334155 !important; }
+html.dark .mat-mdc-menu-item .mdc-list-item__primary-text { color: #e5e7eb; }
+/* Leaflet map tiles keep their natural colours; only the popup chrome follows the theme */
+html.dark .leaflet-popup-content-wrapper, html.dark .leaflet-popup-tip { background: #1e293b; color: #e5e7eb; }

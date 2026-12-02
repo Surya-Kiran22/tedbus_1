@@ -1,0 +1,69 @@
+<div class="ProfilePannel">
+  <div class="leftPart">
+    <ul class="leftPannel">
+      <li class="leftPannel_eachListItem">
+        <mat-icon style="color: grey; font-size: 30px; height: 100%; width: 100%;">perm_identity</mat-icon>
+        <div class="leftPannel_eachListItem_text">{{ 'profile.dashboard' | t }}</div>
+      </li>
+      <div class="line"></div>
+      <li class="leftPannel_eachListOption" (click)="handlelistitemclick('trips')">
+        <i class="material-icons" style="color: grey; font-size: 30px;">location_on</i>
+        <div class="leftPannel_eachListItem_text">{{ 'profile.myTrips' | t }}</div>
+      </li>
+      <div class="line"></div>
+      <li class="leftPannel_eachListOption" (click)="handlelistitemclick('profile')">
+        <i class="material-icons" style="color: grey; font-size: 30px;">settings</i>
+        <div class="leftPannel_eachListItem_text">{{ 'profile.myProfile' | t }}</div>
+      </li>
+      <div class="line"></div>
+      <li class="leftPannel_eachListOption" (click)="handlelistitemclick('wallet')">
+        <i class="material-icons" style="color: grey; font-size: 30px;">account_balance_wallet</i>
+        <div class="leftPannel_eachListItem_text">{{ 'profile.wallet' | t }}</div>
+      </li>
+      <div class="line"></div>
+    </ul>
+  </div>
+  <div class="seprator"></div>
+
+  <div *ngIf="!auth.user" class="rightPannel">{{ 'trip.signin' | t }}</div>
+
+  <ng-container *ngIf="auth.user as u">
+    <div *ngIf="selecteditem === 'trips'">
+      <p *ngIf="loaded && mytrip.length === 0" class="p-4">{{ 'trip.none' | t }}</p>
+      <app-my-trip [booking]="mytrip"></app-my-trip>
+    </div>
+    <div *ngIf="selecteditem === 'wallet'" class="rightPannel">{{ 'profile.walletSoon' | t }}</div>
+    <div *ngIf="selecteditem === 'profile'" class="rightPannel">
+      <span class="profileHeading">{{ 'profile.myProfile' | t }}</span>
+      <div class="profilebox">
+        <div style="display: flex; flex-wrap: wrap; gap: 24px; margin-left: 20px;">
+          <div>
+            <div class="userDetailHeading">{{ 'profile.name' | t }}</div>
+            <div class="userDetailInfo">{{ u.name }}</div>
+          </div>
+          <div>
+            <div class="userDetailHeading">{{ 'profile.email' | t }}</div>
+            <div class="userDetailInfo">{{ u.email }}</div>
+          </div>
+          <div>
+            <div class="userDetailHeading">{{ 'profile.status' | t }}</div>
+            <div class="userDetailInfo">{{ u.verified ? ('verify.badge' | t) : '–' }}</div>
+          </div>
+        </div>
+        <div style="margin: 24px 20px 0; display: flex; flex-wrap: wrap; gap: 24px; align-items: center;">
+          <label>
+            <span class="userDetailHeading">{{ 'profile.language' | t }}</span><br />
+            <select class="tb-input" [ngModel]="i18n.current" (ngModelChange)="changeLanguage($event)">
+              <option *ngFor="let l of i18n.languages" [value]="l.code">{{ l.label }}</option>
+            </select>
+          </label>
+          <div>
+            <span class="userDetailHeading">{{ 'profile.theme' | t }}</span><br />
+            <button type="button" class="tb-chip" [class.tb-chip-on]="theme.current === 'light'" (click)="setTheme('light')">{{ 'profile.light' | t }}</button>
+            <button type="button" class="tb-chip" [class.tb-chip-on]="theme.current === 'dark'" (click)="setTheme('dark')">{{ 'profile.dark' | t }}</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </ng-container>
+</div>
